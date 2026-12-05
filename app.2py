@@ -1,0 +1,234 @@
+
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+
+# Page configuration
+st.set_page_config(
+    page_title="Sustainable Fabric Comparator",
+    page_icon="🌱",
+    layout="wide"
+)
+
+# Custom styling
+st.markdown("""
+<style>
+.main {
+    background-color: #f5f8f4;
+}
+h1 {
+    color: #245c3a;
+}
+h2, h3 {
+    color: #34734b;
+}
+[data-testid="stMetric"] {
+    background-color: white;
+    padding: 15px;
+    border-radius: 10px;
+    border: 1px solid #dce8dc;
+}
+</style>
+""", unsafe_allow_html=True)
+
+# Title
+st.title("🌱 Sustainable vs. Conventional Fabric Comparator")
+st.subheader("Project 25TE081")
+
+st.write(
+    "Compare organic cotton, regular cotton, recycled polyester, "
+    "and bamboo fabric based on water use, cost, and durability."
+)
+
+st.info(
+    "Note: Values below are illustrative comparison estimates, "
+    "not universal industry measurements. Actual results depend "
+    "on sourcing, manufacturing, fabric construction and finishing."
+)
+
+# Fabric dataset
+data = {
+    "Fabric": [
+        "Organic Cotton",
+        "Regular Cotton",
+        "Recycled Polyester",
+        "Bamboo Fabric"
+    ],
+    "Water Use (L/kg)": [10000, 15000, 50, 5000],
+    "Cost (USD/kg)": [8.0, 4.0, 5.5, 6.5],
+    "Durability (1-10)": [7, 7, 9, 6],
+    "Sustainability Score": [9, 5, 8, 7]
+}
+
+df = pd.DataFrame(data)
+
+# Sidebar
+st.sidebar.title("⚙️ Comparison Settings")
+
+selected_fabrics = st.sidebar.multiselect(
+    "Select fabrics to compare:",
+    options=df["Fabric"].tolist(),
+    default=df["Fabric"].tolist()
+)
+
+metric = st.sidebar.selectbox(
+    "Select comparison metric:",
+    [
+        "Water Use (L/kg)",
+        "Cost (USD/kg)",
+        "Durability (1-10)",
+        "Sustainability Score"
+    ]
+)
+
+filtered_df = df[df["Fabric"].isin(selected_fabrics)]
+
+if filtered_df.empty:
+    st.warning("Please select at least one fabric.")
+    st.stop()
+
+# Key metrics
+st.header("📊 Fabric Overview")
+
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    st.metric(
+        "Lowest Water Use",
+        filtered_df.loc[
+            filtered_df["Water Use (L/kg)"].idxmin(),
+            "Fabric"
+        ]
+    )
+
+with col2:
+    st.metric(
+        "Lowest Cost",
+        filtered_df.loc[
+            filtered_df["Cost (USD/kg)"].idxmin(),
+            "Fabric"
+        ]
+    )
+
+with col3:
+    st.metric(
+        "Highest Durability",
+        filtered_df.loc[
+            filtered_df["Durability (1-10)"].idxmax(),
+            "Fabric"
+        ]
+    )
+
+# Comparison table
+st.header("📋 Side-by-Side Comparison")
+
+st.dataframe(
+    filtered_df,
+    use_container_width=True,
+    hide_index=True
+)
+
+# Bar chart
+st.header("📈 Interactive Fabric Comparison")
+
+fig = px.bar(
+    filtered_df,
+    x="Fabric",
+    y=metric,
+    color="Fabric",
+    text=metric,
+    title=f"Comparison by {metric}",
+    template="plotly_white"
+)
+
+fig.update_layout(
+    showlegend=False,
+    xaxis_title="Fabric Type",
+    yaxis_title=metric
+)
+
+st.plotly_chart(fig, use_container_width=True)
+
+# Sustainability comparison
+st.header("🌍 Sustainability Analysis")
+
+fig2 = px.bar(
+    filtered_df,
+    x="Fabric",
+    y="Sustainability Score",
+    color="Sustainability Score",
+    color_continuous_scale="Greens",
+    text="Sustainability Score",
+    title="Illustrative Sustainability Scores (1-10)",
+    template="plotly_white"
+)
+
+st.plotly_chart(fig2, use_container_width=True)
+
+# Water consumption chart
+st.header("💧 Water Consumption Comparison")
+
+fig3 = px.pie(
+    filtered_df,
+    names="Fabric",
+    values="Water Use (L/kg)",
+    title="Share of Water Use Across Selected Fabrics",
+    hole=0.4
+)
+
+st.plotly_chart(fig3, use_container_width=True)
+
+# Fabric details
+st.header("🧵 Fabric Details")
+
+details = {
+    "Organic Cotton": (
+        "Grown using organic farming practices. "
+        "Can reduce synthetic pesticide use, but water demand "
+        "still depends on climate and irrigation."
+    ),
+    "Regular Cotton": (
+        "Widely used natural fiber. Conventional production "
+        "can involve substantial water and pesticide use."
+    ),
+    "Recycled Polyester": (
+        "Made from recycled polyester materials. "
+        "Can reduce demand for virgin polyester, but it is "
+        "not biodegradable and may release microfibers."
+    ),
+    "Bamboo Fabric": (
+        "Bamboo is a renewable plant resource. "
+        "Environmental impact depends heavily on the processing "
+        "method used to turn it into textile fiber."
+    )
+}
+
+for fabric in selected_fabrics:
+    with st.expander(f"🌿 {fabric}"):
+        st.write(details[fabric])
+
+# Download comparison data
+st.header("📥 Download Comparison Report")
+
+csv = filtered_df.to_csv(index=False).encode("utf-8")
+
+st.download_button(
+    label="Download CSV Report",
+    data=csv,
+    file_name="fabric_comparison.csv",
+    mime="text/csv"
+)
+
+# Footer
+st.divider()
+
+st.markdown(
+    """
+    <div style="text-align:center; color:gray;">
+        <h4>🌱 Sustainable Fabric Comparator</h4>
+        <p>Project 25TE081 | Streamlit Application</p>
+        <p>Compare fabrics. Understand sustainability. Make informed choices.</p>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
